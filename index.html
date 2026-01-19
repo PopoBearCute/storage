@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>團購登記</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header id="header">
+            <h2>登記</h2>
+            <p id="wave-title">波段：載入中...</p>
+            <div id="role-tag"></div>
+        </header>
+
+        <!-- Progress Dashboard -->
+        <section id="leader-board" class="glass-card card-hover" style="display: none;">
+            <div id="progress-list"></div>
+        </section>
+
+        <!-- Product List -->
+        <section id="product-list">
+            <div class="loading">正在連線至後端資料庫...</div>
+        </section>
+
+        <!-- Seed Mode (Hidden by default) -->
+        <div id="seed-mode" class="seed-mode-container" style="display: none;">
+            <div class="glass-card-featured seed-mode-card card-hover">
+                <div class="seed-mode-icon">🚀</div>
+                <h3 class="seed-mode-title">準備啟動團購！</h3>
+                <p class="seed-mode-desc">您已取得開團權限，分享連結至群組即可啟動集單，讓朋友們一起加入。</p>
+                <button id="btn-share-seed" class="btn-tactile"
+                    style="width: 100%; padding: 16px; background: linear-gradient(135deg, rgb(76, 175, 80) 0%, rgba(76, 175, 80, 0.9) 100%); color: white; border: none; border-radius: 20px; font-size: 16px; font-weight: 700; box-shadow: 0 4px 16px rgba(76, 175, 80, 0.25);">
+                    📤 分享至 LINE 群組
+                </button>
+            </div>
+        </div>
+
+        <footer id="footer">
+            <div class="footer-buttons">
+                <button id="btn-share" class="btn-tactile"
+                    style="display: none; background: rgb(103, 58, 183); color: white; box-shadow: 0 4px 16px rgba(103, 58, 183, 0.25);">
+                    📢 邀請更多人
+                </button>
+                <button id="btn-submit" class="btn-tactile"
+                    style="background: linear-gradient(135deg, rgb(76, 175, 80) 0%, rgba(76, 175, 80, 0.9) 100%); color: white; box-shadow: 0 4px 16px rgba(76, 175, 80, 0.25);">
+                    ✅ 跟團主登記數量
+                </button>
+            </div>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>

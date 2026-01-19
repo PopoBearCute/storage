@@ -1,0 +1,95 @@
+/**
+ * 團購系統後端 - 穩定對齊版
+ */
+const CHANNEL_ACCESS_TOKEN = 'psDv9EJNm0ayber2tERmUaIIAzOZoCqBwM2zN+rWVn0MDI'; 
+const SPREADSHEET_ID = '10JIr20lx0iapFBV9P3GcpiK1OgO9wP1kB5iwfoeq9iU'; 
+
+const SHEET_PRODUCTS = 'Products';
+const SHEET_BINDING  = 'LeaderBinding';
+const SHEET_INTENT   = 'IntentDB';
+const SHEET_NOTIFY_LOG = 'NotifyLog';
+
+function doGet(e) {
+  try {
+    const { wave, groupId, userId } = e.parameter;
+    if (!wave) return createJsonResponse({ error: "Missing wave parameter" });
+
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    
+    // 1. 身分識別 (強制字串化比對)
+    const bindingSheet = ss.getSheetByName(SHEET_BINDING);
+    const bindingData = bindingSheet.getDataRange().getValues();
+    const isLeader = bindingData.some(row => 
+      String(row[1]) === String(wave) && 
+      String(row[2]) === String(groupId) && 
+      String(row[3]) === String(userId)
+    );
+
+    // 2. 商品資料
+    const productSheet = ss.getSheetByName(SHEET_PRODUCTS);
+    const products = productSheet.getDataRange().getValues().slice(1)
+      .filter(row => String(row[0]) === String(wave))
+      .map(row => ({ name: row[1], price: row[3], img: row[5], moq: Number(row[7]) }));
+
+    // 3. 即時戰報聚合 (修復點：使用強制字串化排除比對失效)
+    const intentSheet = ss.getSheetByName(SHEET_INTENT);
+    const intentData = intentSheet.getDataRange().getValues().slice(1);
+    const progressMap = {};
+    
+    intentData.forEach(row => {
+      // row[1]: WaveID, row[2]: GroupID
+      if (String(row[1]) === String(wave) && String(row[2]) === String(groupId)) {
+        const prodName = row[4];
+        const qty = Number(row[5]);
+        progressMap[prodName] = (progressMap[prodName] || 0) + qty;
+      }
+    });
+
+    const progress = Object.keys(progressMap).map(key => ({ prodName: key, total: progressMap[key] }));
+
+    return createJsonResponse({ success: true, isLeader, products, progress });
+  } catch (err) {
+    return createJsonResponse({ success: false, error: err.toString() });
+  }
+}
+
+// doPost 部分邏輯維持，但請確保傳入的 wave 是字串
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000); 
+    const data = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+
+    if (data.action === 'submit_intent') {
+      const { wave, groupId, userId, leaderId, prodName, qty } = data;
+      const bindingSheet = ss.getSheetByName(SHEET_BINDING);
+      const bindingKey = String(wave) + String(groupId);
+      
+      const bindingFound = bindingSheet.getRange("A:A").createTextFinder(bindingKey).matchEntireCell(true).findNext();
+      if (!bindingFound && leaderId) {
+        bindingSheet.appendRow([bindingKey, wave, groupId, leaderId, new Date()]);
+      }
+
+      const intentSheet = ss.getSheetByName(SHEET_INTENT);
+      const uniqueKey = String(wave) + String(groupId) + String(userId) + String(prodName);
+      const intentFound = intentSheet.getRange("A:A").createTextFinder(uniqueKey).matchEntireCell(true).findNext();
+
+      if (intentFound) {
+        const row = intentFound.getRow();
+        intentSheet.getRange(row, 6).setValue(qty);
+      } else {
+        intentSheet.appendRow([uniqueKey, wave, groupId, userId, prodName, qty, new Date()]);
+      }
+      return createJsonResponse({ success: true });
+    }
+  } catch (err) {
+    return createJsonResponse({ success: false, error: err.toString() });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function createJsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
